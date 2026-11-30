@@ -3,9 +3,9 @@ export default function HomePage() {
     <main className="stitch-home" aria-labelledby="home-title">
       <section className="stitch-home__hero">
         <div>
-          <h1 id="home-title">Hi, welcome to my website.</h1>
+          <h1 id="home-title">Hi, I&apos;m Luke</h1>
           <p>
-            Yes, I&apos;m a human, was a chemist, always a thinker, now a developer empowered by AI.
+            Welcome to my website. 
           </p>
         </div>
 
