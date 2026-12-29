@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import type { BlogPost } from "@/app/_lib/blog.server";
-import { renderMarkdown } from "@/app/_lib/markdown";
+import { renderMarkdown, stripFrontMatter } from "@/app/_lib/markdown";
 import { MARKDOWN_SANITIZER, sanitizeHtml } from "@/app/_lib/html-sanitizer";
 import GenerationNotice from "@/app/_components/GenerationNotice";
 
@@ -58,8 +58,9 @@ function BlogPostPage({ post, draft, initialArticleHtml }: BlogPostPageProps) {
           return;
         }
 
+        const articleDraft = stripFrontMatter(draft).trim();
         const stream = session.promptStreaming(
-          `Turn this draft into a complete blog post. provided is a rough draft, you'll need to restructure and rewrite it. Keep its central idea close, use clear section headings to develop the ideas, keep it concise as we have tiny attention span in social media era. Return Markdown, with the supplied title as the H1.\n\nTitle: ${post.title}\nDescription: ${post.description}\n\nDraft:\n${draft}`,
+          `Turn this rough draft into a complete blog post. Preserve its central idea and factual claims. Restructure and rewrite it into clear sections, keep it concise for readers in the social media era, and return Markdown only.\n\nDraft:\n${articleDraft}`,
         );
         const reader = stream.getReader();
         let expanded = "";
@@ -100,7 +101,7 @@ function BlogPostPage({ post, draft, initialArticleHtml }: BlogPostPageProps) {
       active = false;
       session?.destroy();
     };
-  }, [draft, post.description, post.slug, post.title]);
+  }, [draft, post.slug]);
 
   return (
     <main className="blog-article-page">
@@ -114,6 +115,9 @@ function BlogPostPage({ post, draft, initialArticleHtml }: BlogPostPageProps) {
       {expansionError && (
         <p className="blog-ai-note">Showing the original draft. {expansionError}</p>
       )}
+      <header className="page-heading">
+        <h1>{post.title}</h1>
+      </header>
       <article dangerouslySetInnerHTML={{ __html: article }} />
     </main>
   );

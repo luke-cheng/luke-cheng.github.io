@@ -21,7 +21,8 @@ export async function generateMetadata({ params }: BlogPostRouteProps): Promise<
   if (!post) return {};
 
   return {
-    description: post.description,
+    title: post.title,
+    ...(post.description ? { description: post.description } : {}),
   };
 }
 

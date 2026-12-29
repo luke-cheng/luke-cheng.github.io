@@ -1,4 +1,5 @@
 import { marked, Renderer } from "marked";
+import { stripFrontMatter } from "@/app/_lib/blog-metadata.mjs";
 
 function escapeHtml(value: string) {
   return value
@@ -38,6 +39,4 @@ export function renderMarkdown(markdown: string) {
   return marked.parse(markdown, { async: false, renderer });
 }
 
-export function stripFrontMatter(markdown: string) {
-  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
-}
+export { stripFrontMatter };

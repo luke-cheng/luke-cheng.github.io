@@ -68,6 +68,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test blog metadata
+        run: npm test
+
       - name: Setup Pages
         id: setup_pages
         uses: actions/configure-pages@v6
@@ -83,8 +86,52 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json') }}-
 
+      - name: Prepare blog metadata inference input
+        id: prepare_blog_metadata
+        run: node scripts/blog-metadata.mjs prepare
+        env:
+          CONTENT_DIR: content-source
+          BLOG_METADATA_FILE: content-source/blog-metadata.generated.json
+
+      - name: Check Copilot inference token
+        if: steps.prepare_blog_metadata.outputs.has_missing == 'true'
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::error::Set the COPILOT_GITHUB_TOKEN Actions secret to generate missing blog metadata."
+            exit 1
+          fi
+
+      - name: Install Copilot CLI
+        if: steps.prepare_blog_metadata.outputs.has_missing == 'true'
+        run: npm install --global @github/copilot
+
+      - name: Generate blog metadata
+        id: generate_blog_metadata
+        if: steps.prepare_blog_metadata.outputs.has_missing == 'true'
+        uses: actions/ai-inference@v3
+        with:
+          prompt-file: ./.github/prompts/blog-metadata.prompt.yml
+          model: ""
+          file_input: |
+            posts: content-source/blog-metadata-input.json
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+
+      - name: Validate generated blog metadata
+        if: steps.prepare_blog_metadata.outputs.has_missing == 'true'
+        run: node scripts/blog-metadata.mjs apply
+        env:
+          BLOG_METADATA_RESPONSE_FILE: ${{ steps.generate_blog_metadata.outputs.response-file }}
+          CONTENT_DIR: content-source
+          BLOG_METADATA_FILE: content-source/blog-metadata.generated.json
+
       - name: Build with Next.js
-        run: CONTENT_DIR=content-source npm run build
+        run: npm run build
+        env:
+          CONTENT_DIR: content-source
+          BLOG_METADATA_FILE: content-source/blog-metadata.generated.json
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

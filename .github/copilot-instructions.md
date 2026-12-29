@@ -1,18 +1,35 @@
 # Luke's Personal Website
 
-## Core Vision
+## Architecture
 
-An experimental, static-first personal website powered by Chrome's on-device AI (`languageModel`). The site uses Next.js to render static pages built from Markdown content, while relying on local browser SLMs to dynamically dictate themes, layouts, question responses, and content expansion on the fly.
+- Next.js App Router with static export (`output: "export"`); builds produce `out/`.
+- Build-time content comes from `content-source/LukeCheng.md` and `content-source/blogs/`.
+- GitHub Pages hosts the static site. The content repository is checked out during builds.
+- Chrome's on-device Prompt API handles runtime AI only. It is not used by the build.
 
-## High-Level Architecture & Intent
+## Content model
 
-* **Static Base, Runtime AI**: The site compiles to purely static files (`npm run build` $\rightarrow$ `out/`). All AI capabilities run exclusively on the client side inside the visitor's browser.
-* **Markdown as Ground Truth**: Build-time Markdown sources (`content-source/LukeCheng.md`, `content-source/blogs/`) act as the absolute knowledge base for all AI contexts and static page routes.
-* **Graceful Degradation**: Always feature-detect Chrome's Prompt API. Ensure the site remains fully navigable, readable, and functional when on-device AI is absent, downloading, or unsupported.
-* **Client-Side Safety**: Any dynamic markup generated or dictated by the SLM must be sanitized before injection.
-* **Layout Agnostic**: The SLM controls spatial and structural layout dynamically. Keep UI modular, flexible, and decoupled from rigid structural assumptions.
+- Portfolio Markdown is the source of factual information.
+- Blog front matter supplies optional build-time `name` and `description` metadata.
+- GitHub Actions generates missing metadata before `next build`.
+- The runtime Prompt API receives the blog Markdown body only, with front matter removed.
+- The runtime Prompt API returns Markdown. The app renders it to sanitized HTML.
+- The resolved blog title is displayed separately and is not part of the runtime-generated body.
 
-## Tech Stack Guidelines
+## Content dates
 
-* Next.js 16 (check `/agents.md` for breaking change) with static export enabled (`output: 'export'`).
-* Google Chrome's Prompt API (check /docs)
+- Blog created and updated dates come from Git history in the checked-out content repository.
+- `fetch-depth: 0` is required for accurate cross-repository dates.
+- Front matter `date` is a fallback for a missing created date.
+
+## Reliability
+
+- Static routes and original article content must remain usable when on-device AI is unavailable.
+- Sanitize every Markdown or AI-generated HTML path before injection.
+- Keep build metadata strict and validate AI inference responses.
+- Test metadata parsing and resolution; add route-level Playwright coverage for static behavior.
+
+## Framework constraints
+
+- Read the relevant Next.js 16 documentation in `node_modules/next/dist/docs/` before changing framework APIs.
+- Browser support is currently Chrome 148+ as declared by `package.json` and the site UI.

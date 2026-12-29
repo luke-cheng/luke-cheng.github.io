@@ -22,7 +22,7 @@ export default async function ThoughtsPage() {
               <time dateTime={post.updatedDate}>Updated: {post.updatedDate}</time>
             </p>
             <h2>{post.title}</h2>
-            <p>{post.description}</p>
+            {post.description && <p>{post.description}</p>}
           </Link>
         ))}
       </div>
